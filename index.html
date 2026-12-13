@@ -224,7 +224,7 @@ form input:focus,form select:focus{border-color:var(--teal);box-shadow:0 0 0 3px
   <!-- GAME OVER -->
   <section class="screen" id="scrOver">
     <div class="card">
-      <p class="eyebrow">Ba ly Noel của bạn đã xong</p>
+      <p class="eyebrow" id="overEyebrow">Ba ly Noel của bạn đã xong</p>
       <div class="final"><b id="finalScore">0</b><span>điểm</span><span id="recordTag"></span></div>
       <p class="muted" id="bestTxt"></p>
       <div class="thumbs" id="thumbs"></div>
@@ -271,7 +271,7 @@ form input:focus,form select:focus{border-color:var(--teal);box-shadow:0 0 0 3px
       <h3>Bảng xếp hạng &amp; quà lớn</h3>
       <p class="rule">Top 3 mỗi tuần ở Hà Nội và Đà Nẵng nhận bộ quà lưu niệm Kite (cốc Đông Hồ, phin, nến thơm). Bằng điểm thì xét người đạt trước.</p>
       <div class="note"><b>Ghi chú cho bản demo:</b> lượt chơi, bảng xếp hạng và voucher chỉ là mô phỏng, lưu trên trình duyệt của máy này và không gửi dữ liệu đi đâu. Bản chạy thật cần tính điểm ở server, xác thực qua SĐT/Zalo. Mốc điểm và quà là đề xuất, cần Kite và pháp chế duyệt.
-        <div style="margin-top:8px"><a id="lnkReset" style="color:var(--crimson);font-weight:700">Đặt lại dữ liệu demo</a></div></div>
+        <div style="margin-top:8px"><a id="lnkReset" style="color:var(--crimson);font-weight:700">Đặt lại dữ liệu demo</a><a id="lnkCsv" class="hidden" style="color:var(--teal);font-weight:700;margin-left:14px">Xuất log playtest (CSV)</a></div></div>
     </div>
   </div>
 
@@ -335,7 +335,7 @@ form input:focus,form select:focus{border-color:var(--teal);box-shadow:0 0 0 3px
     <div class="card">
       <div class="m-head"><h2>Ảnh ly của bạn</h2><button class="x" data-close>×</button></div>
       <img class="share-img" id="shareImg" alt="Ảnh ly của bạn">
-      <p class="muted" style="text-align:center;margin:10px 0 12px">Nhấn giữ ảnh để lưu</p>
+      <p class="muted" id="shareHint" style="text-align:center;margin:10px 0 12px">Nhấn giữ ảnh để lưu</p>
       <div class="btn-row" style="margin-top:0">
         <a class="btn primary" id="btnDl" download="latte-art-noel.png" href="#">Tải ảnh</a>
         <button class="btn ghost" id="btnCopy">Chép kết quả</button>
@@ -359,7 +359,7 @@ const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const CONFIG={prefix:'kiteLatte_',turnsPerDay:3,shapeSec:[12,12,14],tol:[6,5,4.5],fadeAfter:[null,null,2.5],
   inkFactor:1.8,autoDoneC:0.95,autoDoneA:0.8,bonusPerSec:2,bonusMinP:60,touchOffsetY:-36,
-  tiers:[0,140,210,260],voucherExp:'15.01.2027'};
+  tiers:[0,200,280,320],voucherExp:'15.01.2027'};
 const C={crimson:'#BF3B46',crimsonD:'#91303A',amber:'#DB8A49',amberL:'#E9A35C',pink:'#EE385E',orange:'#F59C4F',teal:'#226D72',char:'#2D2A26',cream:'#F5F3EE',cream2:'#EDEAE3',cream3:'#E0DCD3',gold:'#F2C14E',matcha:'#7FA05A'};
 const FONT="'Glory',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
 const store={
@@ -407,6 +407,13 @@ const QS=new URLSearchParams(location.search);
 const urlSeed=/^\d{1,10}$/.test(QS.get('s')||'')?parseInt(QS.get('s'),10):null;
 const urlScore=/^\d{1,4}$/.test(QS.get('c')||'')?parseInt(QS.get('c'),10):null;
 const urlName=(QS.get('n')||'').trim().slice(0,30)||'Bạn mình';
+let challengeUsed=false;
+// seed từ link chỉ dùng cho ván đầu; sau đó bỏ link và banner để các ván sau ra hình ngẫu nhiên
+function consumeChallenge(){
+  challengeUsed=true;
+  try{history.replaceState(null,'',baseUrl())}catch(e){}
+  $('#challenge').classList.add('hidden');
+}
 
 // ============ audio ============
 const AU={
@@ -651,7 +658,9 @@ function startGame(){
   AU.init();
   const t=turnsState();if(t.left<=0){openModal('mdlTurns');return}
   t.left--;saveTurns(t);
-  G.seed=urlSeed!=null?urlSeed:Math.floor(Math.random()*1e9);
+  const useUrlSeed=urlSeed!=null&&!challengeUsed;
+  G.seed=useUrlSeed?urlSeed:Math.floor(Math.random()*1e9);
+  if(useUrlSeed)consumeChallenge();
   const rnd=mulberry(G.seed);
   G.rounds=SHAPES.map((grp,i)=>mkRound(i,grp[Math.floor(rnd()*grp.length)]));
   G.idx=0;G.state='playing';G.phase='countdown';G.phaseT=0;G.lastCd=0;G.slide=0;G.parts=[];G.shown=0;
@@ -692,20 +701,37 @@ function quitGame(){
   endGame();
 }
 function endGame(){
-  G.state='over';G.phase='over';endStroke();clockStop();
+  G.state='ending';G.phase='ending';endStroke();clockStop();
+  const complete=G.rounds.every(R=>R.done&&R.reason!=='quit');
   app.classList.remove('playing');$('#hud').classList.add('hidden');$('#btnPause').classList.add('hidden');$('#btnDone').classList.add('hidden');
   G.rounds.forEach(R=>{if(!R.done){R.P=0;R.bonus=0;R.stars=0;R.thumb=makeThumb({dk:R.dk,strokes:[]})}});
   const score=G.rounds.reduce((s,R)=>s+R.P+R.bonus,0),best=store.get('best',0),isRec=score>best&&score>0;
   if(isRec)store.set('best',score);
   const prof=store.get('profile',null),ms=store.get('myScores',[]);ms.push({week:weekKey(),score,store:prof?prof.store:''});store.set('myScores',ms.slice(-40));
-  lastResult={score,tier:tierOf(score),seed:G.seed,rounds:G.rounds.map(R=>({name:R.sh.name,drink:R.drink.name,dk:R.dk,P:R.P,bonus:R.bonus,stars:R.stars,thumb:R.thumb,strokes:R.strokes})),v:null};
+  lastResult={score,tier:tierOf(score),seed:G.seed,rounds:G.rounds.map(R=>({name:R.sh.name,drink:R.drink.name,dk:R.dk,P:R.P,bonus:R.bonus,stars:R.stars,thumb:R.thumb,strokes:R.strokes})),v:null,complete};
+  logGame(lastResult);
   AU.jingle();
-  setTimeout(()=>{if(G.state==='over')showOver(isRec,best)},650);
+  // 650ms đầu vẫn giữ ly vừa vẽ trên canvas, rồi mới sang màn kết quả
+  setTimeout(()=>{if(G.state==='ending'){G.state='over';G.phase='over';showOver(isRec,best)}},650);
 }
 let lastResult=null;
+// Log playtest (localStorage kiteLatte_log): P, C, A, thời gian từng ly để hiệu chỉnh mốc điểm theo phân phối thật
+function logGame(r){
+  const lg=store.get('log',[]);
+  lg.push({t:new Date().toISOString(),seed:r.seed,score:r.score,tier:r.tier.name,
+    r:G.rounds.map(R=>({n:R.sh.name,P:R.P,C:Math.round(R.C*1000)/10,A:Math.round(R.A*1000)/10,el:Math.round(R.el*10)/10,b:R.bonus,why:R.done?R.reason:'chua-choi'}))});
+  store.set('log',lg.slice(-300));
+}
+function logCsv(){
+  const q=v=>'"'+String(v).replace(/"/g,'""')+'"',head=['time','seed','score','tier'];
+  for(let i=1;i<=3;i++)head.push(...['shape','P','C','A','sec','bonus','end'].map(k=>'ly'+i+'_'+k));
+  const rows=store.get('log',[]).map(g=>[g.t,g.seed,g.score,g.tier,...g.r.flatMap(x=>[x.n,x.P,x.C,x.A,x.el,x.b,x.why])].map(q).join(','));
+  return [head.join(','),...rows].join('\n');
+}
 const STAR_SVG=on=>`<svg viewBox="-12 -12 24 24"><path d="${[...Array(10)].map((_,i)=>{const a=i*Math.PI/5-Math.PI/2,r=i%2?5.2:11.5;return(i?'L':'M')+(Math.cos(a)*r).toFixed(2)+' '+(Math.sin(a)*r).toFixed(2)}).join(' ')}Z" fill="${on?'#F2C14E':'rgba(45,42,38,.14)'}" stroke="${on?'#DB8A49':'rgba(45,42,38,.22)'}" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
 function showOver(isRec,prevBest){
   const r=lastResult;$('#finalScore').textContent=r.score;
+  $('#overEyebrow').textContent=r.complete?'Ba ly Noel của bạn đã xong':'Lượt chơi đã kết thúc';
   $('#recordTag').innerHTML=isRec?'<span class="record">KỶ LỤC</span>':'';
   $('#bestTxt').textContent=`Kỷ lục của bạn: ${Math.max(prevBest,r.score)} điểm`;
   const th=$('#thumbs');th.innerHTML='';
@@ -720,6 +746,7 @@ function showOver(isRec,prevBest){
   $('#nextTier').innerHTML=nx?`Thêm <b>${nx.min-r.score} điểm</b> nữa để lên hạng <b>${nx.name}</b>`:'Bạn đã đạt hạng cao nhất: <b>Diều Vàng</b>';
   $('#wish').textContent=WISHES[Math.floor(Math.random()*WISHES.length)];
   refreshTurns();showScreen('scrOver');
+  prepShare(r);
 }
 function goHome(){G.state='menu';G.phase='menu';showScreen('scrStart');$('#demoTag').classList.remove('hidden');refreshTurns()}
 function pause(){
@@ -805,12 +832,14 @@ function drawSauceBar(c,R,ox,alpha){
   c.fillStyle=C.cream;c.font=`700 11px ${FONT}`;c.textAlign='center';c.textBaseline='bottom';c.fillText('Sốt',x-2,y0-4);
   c.restore();
 }
-function drawRound(c,R,ox,showUi){
+function drawRound(c,R,ox,showUi,bare){
   const cx=GEO.cx+ox,cy=GEO.cy,cup=getCup(R.dk);
   c.drawImage(cup.cv,cx-cup.m,cy-cup.m,2*cup.m,2*cup.m);
   ensureLayers(R);
   const rs=GEO.rS;
-  if(!R.done&&R.guideA>0.001){c.globalAlpha=R.guideA;c.drawImage(R.guide,cx-rs,cy-rs,2*rs,2*rs);c.globalAlpha=1}
+  // tạm dừng: giấu nét mẫu của ly có lớp kem tan để không dùng pause xem nét vô hạn; bare: màn kết thúc, không cần nét mẫu
+  const hideGuide=bare||(G.state==='paused'&&R.fadeAfter!=null);
+  if(!R.done&&!hideGuide&&R.guideA>0.001){c.globalAlpha=R.guideA;c.drawImage(R.guide,cx-rs,cy-rs,2*rs,2*rs);c.globalAlpha=1}
   c.drawImage(R.ink,cx-rs,cy-rs,2*rs,2*rs);
   if(showUi){drawRing(c,R,ox,1);drawSauceBar(c,R,ox,1)}
 }
@@ -831,14 +860,18 @@ function drawIdle(c,t){
     const u=GEO.rS/46;c.translate(-50*u,-50*u);c.scale(u,u);c.beginPath();c.arc(50,50,46,0,TAU);c.clip();c.strokeStyle=D.sauce;c.lineWidth=2.4;c.lineCap=c.lineJoin='round';c.stroke(getSample(SHAPES[k][0]).path);c.restore()};
   one(i,1);if(f>.72)one(j,(f-.72)/.28);
 }
+const coarseMQ=window.matchMedia?window.matchMedia('(pointer:coarse)'):null;
 function drawTutorial(c,R,t){
   const u=GEO.u,cx=GEO.cx,cy=GEO.cy,loop=2.4,ph=(t%loop)/1.5,p=Math.min(1,ph),n=R.n;
   const idx=Math.min(n-1,Math.floor(p*(n-1))),T=R.T;
-  c.save();c.strokeStyle=R.drink.sauce;c.lineWidth=2.4*u;c.lineCap=c.lineJoin='round';c.globalAlpha=.9;c.beginPath();
+  c.save();c.strokeStyle=R.drink.sauce;c.lineWidth=2.4*u;c.lineCap='butt';c.lineJoin='round';c.globalAlpha=.5;c.setLineDash([3.2*u,2.6*u]);c.beginPath();
   for(let i=0;i<=idx;i++){const x=cx+(T[2*i]-50)*u,y=cy+(T[2*i+1]-50)*u;i?c.lineTo(x,y):c.moveTo(x,y)}c.stroke();c.restore();
+  // trên cảm ứng mực nằm cao hơn ngón |touchOffsetY|: tay vẽ thấp hơn, đầu bình sốt ở đúng chỗ mực ra
   const fx=cx+(T[2*idx]-50)*u,fy=cy+(T[2*idx+1]-50)*u,a=ph<1.05?1:Math.max(0,1-(ph-1.05)/.35);
-  c.save();c.globalAlpha=a;c.fillStyle='rgba(242,193,78,.35)';c.beginPath();c.arc(fx,fy,15,0,TAU);c.fill();
-  c.translate(fx-25.3*.95,fy-21.8*.95+4);c.shadowColor='rgba(0,0,0,.35)';c.shadowBlur=8;drawHand(c,.95);c.restore();
+  const coarse=!!(coarseMQ&&coarseMQ.matches),hy=coarse?fy-CONFIG.touchOffsetY:fy;
+  if(coarse){c.save();c.globalAlpha=a;drawNozzle(c,fx,fy,R,t);c.restore()}
+  c.save();c.globalAlpha=a;c.fillStyle='rgba(242,193,78,.35)';c.beginPath();c.arc(fx,hy,15,0,TAU);c.fill();
+  c.translate(fx-25.3*.95,hy-21.8*.95+4);c.shadowColor='rgba(0,0,0,.35)';c.shadowBlur=8;drawHand(c,.95);c.restore();
   const ty=cy+GEO.plateR+26;c.textAlign='center';c.textBaseline='middle';c.font=`700 15px ${FONT}`;
   const l1='Kéo ngón tay theo nét chấm.',l2='Nhấc tay vẽ tiếp cũng được.';
   const w=Math.max(c.measureText(l1).width,c.measureText(l2).width)+28;
@@ -851,10 +884,11 @@ function render(){
   drawGarland(c,t);
   for(const s of snow){c.globalAlpha=s.a;c.fillStyle='#fff';c.beginPath();c.arc(s.x,s.y,s.r,0,TAU);c.fill()}
   c.globalAlpha=1;
-  const inGame=G.state==='playing'||G.state==='paused';
+  const inGame=G.state==='playing'||G.state==='paused'||G.state==='ending';
   if(inGame){
     const R=cur(),ph=G.phase;
-    if(ph==='slide'){const e=ease(G.slide),nx=G.rounds[G.idx+1];drawRound(c,R,-e*W,true);drawRound(c,nx,(1-e)*W,true)}
+    if(ph==='ending')drawRound(c,R,0,false,true);
+    else if(ph==='slide'){const e=ease(G.slide),nx=G.rounds[G.idx+1];drawRound(c,R,-e*W,true);drawRound(c,nx,(1-e)*W,true)}
     else drawRound(c,R,0,true);
     if(ph==='draw'){
       if(R.waitTouch&&!pen.down)drawTutorial(c,R,t);
@@ -906,19 +940,24 @@ function movePen(p){
   const R=cur();if(!R||R.done||!R.cur)return;
   addInk(R,50+(p.x-GEO.cx)/GEO.u,50+(p.y-GEO.cy)/GEO.u);
 }
+function startPen(e){
+  try{cv.setPointerCapture(e.pointerId)}catch(err){}
+  const R=cur();pen.down=true;pen.id=e.pointerId;pen.type=e.pointerType;
+  if(R.waitTouch){R.waitTouch=false;clockStart()}
+  beginStroke(R);movePen(penPos(e,e.pointerType));
+}
 cv.addEventListener('pointerdown',e=>{
   AU.init();
   if(!isDraw())return;
   if(e.pointerType==='mouse'&&e.button!==0)return;
   e.preventDefault();
   if(pen.down)return;
-  try{cv.setPointerCapture(e.pointerId)}catch(err){}
-  const R=cur();pen.down=true;pen.id=e.pointerId;pen.type=e.pointerType;
-  if(R.waitTouch){R.waitTouch=false;clockStart()}
-  beginStroke(R);movePen(penPos(e,e.pointerType));
+  startPen(e);
 });
 cv.addEventListener('pointermove',e=>{
   if(!isDraw())return;
+  // ngón đã đặt xuống từ lúc thẻ món/đếm ngược rồi kéo sang lúc vẽ: bắt đầu nét ngay khi đang chạm
+  if(!pen.down&&(e.pointerType==='touch'||(e.buttons&1))){e.preventDefault();startPen(e);return}
   if(pen.down&&e.pointerId===pen.id){
     const list=(e.getCoalescedEvents&&e.getCoalescedEvents())||[];
     if(list.length)for(const ev of list){if(!isDraw()||!pen.down)break;movePen(penPos(ev,e.pointerType))}
@@ -971,6 +1010,12 @@ $('#lnkRules').addEventListener('click',()=>openModal('mdlRules'));
 $('#lnkBoard').addEventListener('click',()=>{renderBoard('all');openModal('mdlBoard')});
 $('#lnkBoard2').addEventListener('click',()=>{renderBoard('all');openModal('mdlBoard')});
 $('#lnkReset').addEventListener('click',()=>{store.clear();AU.muted=false;refreshMute();refreshTurns();closeModal('mdlRules');toast('Đã đặt lại dữ liệu demo')});
+if(QS.get('log')==='1'){ // chỉ hiện khi mở link có ?log=1 (nội bộ playtest)
+  const a=$('#lnkCsv');a.classList.remove('hidden');
+  a.addEventListener('click',async()=>{const csv=logCsv(),n=store.get('log',[]).length;
+    try{const u=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'})),l=document.createElement('a');l.href=u;l.download='kite-latte-log.csv';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(e){}
+    const ok=await copyText(csv);toast(`Đã xuất ${n} ván${ok?' và chép vào clipboard':''}`)});
+}
 $('#btnScan').addEventListener('click',()=>{const t=turnsState();t.left++;saveTurns(t);closeModal('mdlTurns');toast('Quét hoá đơn thành công: +1 lượt')});
 $('#btnShare').addEventListener('click',share);$('#btnShare2').addEventListener('click',share);
 window.addEventListener('pointerdown',()=>AU.init(),{once:true,capture:true});
@@ -1000,7 +1045,7 @@ async function makeShareCanvas(r){
   c.font=`700 30px ${FONT}`;const bt='Kite Coffee & Souvenirs',bw=c.measureText(bt).width,tot=44+14+bw,x0=540-tot/2;
   drawLogo(c,x0,58,1.1);c.fillStyle=C.char;c.textAlign='left';c.fillText(bt,x0+58,98);
   // tiêu đề
-  let fs=56,title=`Latte Art Noel của ${name}`;c.font=`800 ${fs}px ${FONT}`;while(c.measureText(title).width>900&&fs>30){fs-=2;c.font=`800 ${fs}px ${FONT}`}
+  let fs=64,title=`Latte Art Noel của ${name}`;c.font=`800 ${fs}px ${FONT}`;while(c.measureText(title).width>900&&fs>30){fs-=2;c.font=`800 ${fs}px ${FONT}`}
   c.textAlign='center';c.fillStyle=C.char;c.fillText(title,540,178);
   // ly
   let bi=0;r.rounds.forEach((x,i)=>{if(x.P>r.rounds[bi].P)bi=i});
@@ -1024,26 +1069,42 @@ function grantShareTurn(){
   const t=turnsState();if(t.shared)return false;
   t.shared=true;t.left++;saveTurns(t);setTimeout(()=>toast('Cảm ơn bạn đã chia sẻ: +1 lượt'),300);closeModal('mdlTurns');return true;
 }
+// Dựng sẵn ảnh chia sẻ ngay khi hiện kết quả: navigator.share phải được gọi ngay trong lúc chạm,
+// vì trên WebKit (iOS Safari, WKWebView) user activation hết sau các lệnh await (vẽ canvas, toBlob).
+function prepShare(r){
+  if(!r)return;
+  const tok=r.shareTok=(r.shareTok||0)+1;r.shareReady=false;r.shareFile=null;r.shareCv=null;
+  r.shareP=(async()=>{
+    try{const cn=await makeShareCanvas(r),blob=await toBlob(cn);
+      if(r.shareTok===tok){r.shareCv=cn;if(blob&&window.File)r.shareFile=new File([blob],'latte-art-noel.png',{type:'image/png'})}
+    }catch(e){}
+    if(r.shareTok===tok)r.shareReady=true;
+  })();
+}
+function openShareSheet(r){
+  const cn=r&&r.shareCv,img=$('#shareImg'),dl=$('#btnDl'),hint=$('#shareHint');
+  shareData={text:shareText(r,true)};
+  if(cn){const du=cn.toDataURL('image/png');img.src=du;dl.href=du}
+  else img.removeAttribute('src');
+  [img,dl,hint].forEach(el=>el.style.display=cn?'':'none');
+  openModal('mdlShare');
+}
+// Chỉ cộng +1 lượt khi chia sẻ thật sự xong (navigator.share resolve) hoặc người chơi tự bấm Tải ảnh / Chép kết quả trong sheet.
 async function share(){
-  if(sharing)return;sharing=true;
-  try{
-    const r=lastResult,url=shareUrl(r),title='Latte Art Noel · Kite',textNoUrl=shareText(r,false),textUrl=shareText(r,true);
-    let cn=null,blob=null,file=null;
-    if(r){try{cn=await makeShareCanvas(r);blob=await toBlob(cn);if(blob&&window.File)file=new File([blob],'latte-art-noel.png',{type:'image/png'})}catch(e){}}
-    let ok=false,cancelled=false;
-    if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
-      try{await navigator.share({files:[file],title,text:textNoUrl+'\n'+url});ok=true}catch(e){if(e&&e.name==='AbortError')cancelled=true}
-    }
-    if(!ok&&!cancelled&&navigator.share){
-      try{await navigator.share({title,text:textNoUrl,url});ok=true}catch(e){if(e&&e.name==='AbortError')cancelled=true}
-    }
-    if(cancelled)return;
-    let copied=false;
-    if(!ok){copied=await copyText(textUrl);if(copied)toast('Đã chép kết quả, dán vào Zalo cho bạn bè nhé')}
-    if(!ok&&cn){shareData={dataUrl:cn.toDataURL('image/png'),text:textUrl};$('#shareImg').src=shareData.dataUrl;$('#btnDl').href=shareData.dataUrl;openModal('mdlShare')}
-    if(ok||copied)grantShareTurn();
-    else if(!cn)toast('Không chia sẻ được, bạn sao chép đường link giúp Kite nhé');
-  }finally{sharing=false}
+  if(sharing)return;
+  const r=lastResult;
+  if(r&&!r.shareReady){sharing=true;try{while(!r.shareReady)await r.shareP}finally{sharing=false}} // hiếm: bấm khi ảnh chưa dựng xong
+  const file=r&&r.shareFile,url=shareUrl(r),title='Latte Art Noel · Kite',textNoUrl=shareText(r,false);
+  let p=null;
+  try{ // không có await nào trước các lệnh share này
+    if(file&&navigator.canShare&&navigator.canShare({files:[file]}))p=navigator.share({files:[file],title,text:textNoUrl+'\n'+url});
+    else if(navigator.share)p=navigator.share({title,text:textNoUrl,url});
+  }catch(e){p=null}
+  if(!p){openShareSheet(r);return}
+  sharing=true;
+  try{await p;grantShareTurn()}
+  catch(e){if(!(e&&e.name==='AbortError'))openShareSheet(r)}
+  finally{sharing=false}
 }
 $('#btnDl').addEventListener('click',()=>{grantShareTurn()});
 $('#btnCopy').addEventListener('click',async()=>{const txt=shareData?shareData.text:shareText(lastResult,true);const ok=await copyText(txt);toast(ok?'Đã chép kết quả, dán vào Zalo cho bạn bè nhé':'Không chép được, bạn nhấn giữ để sao chép nhé');if(ok)grantShareTurn()});
@@ -1080,6 +1141,7 @@ $('#claimForm').addEventListener('submit',e=>{
   if(name.length<2){$('#fErr').textContent='Bạn nhập tên giúp Kite nhé.';return}
   if(!/^(0|\+84)(3|5|7|8|9)\d{8}$/.test(phone)){$('#fErr').textContent='Số điện thoại chưa đúng (VD: 0912345678).';return}
   store.set('profile',{name,phone,store:st,oa:$('#fOA').checked});
+  prepShare(lastResult); // ảnh chia sẻ có tên người chơi
   // 1 voucher / SĐT / ngày: giữ hạng cao nhất
   const vs=store.get('vouchers',[]),ti=TIERS.indexOf(lastResult.tier);
   const prev=vs.find(v=>v.phone===phone&&v.date===todayKey());

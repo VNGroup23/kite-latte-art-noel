@@ -13,7 +13,9 @@ python3 -m http.server 8765
 
 Game tối ưu cho điện thoại (dọc): kéo một ngón tay để vẽ theo nét chấm, nhấc tay vẽ tiếp cũng được. Trên máy tính giữ chuột trái và kéo, phím `Enter` = Xong, `P` hoặc `Esc` = tạm dừng, `M` = tắt/bật âm.
 
-Link thách đấu (cùng `s` thì ra cùng bộ 3 hình): `index.html?s=12345&c=250&n=Linh`
+Link thách đấu (cùng `s` thì ra cùng bộ 3 hình): `index.html?s=12345&c=250&n=Linh`. Seed trong link chỉ dùng cho ván đầu tiên của phiên: sau đó link được làm sạch, banner thách đấu ẩn đi và các ván sau (kể cả "Chơi lại") ra hình ngẫu nhiên, để không ai luyện đi luyện lại một bộ hình để leo bảng.
+
+Giữ ngón tay từ lúc thẻ món hiện rồi kéo sang lúc vẽ vẫn ra mực ngay (không cần nhấc tay đặt lại).
 
 ## Cơ chế
 
@@ -23,7 +25,7 @@ Mỗi ván có 3 ly, độ khó tăng dần. Mỗi ván chọn ngẫu nhiên 1 h
 |---|---|---|---|---|
 | 1 (dễ) | Cà phê muối | 12 giây | 6u | Luôn hiện, kèm dải dung sai mờ |
 | 2 (vừa) | Matcha kem mặn | 12 giây | 5u | Luôn hiện |
-| 3 (khó) | Bạc xỉu cốt dừa | 14 giây | 4.5u | Hiện 2.5 giây rồi mờ dần về 15% ("lớp kem tan") |
+| 3 (khó) | Bạc xỉu cốt dừa | 14 giây | 4.5u | Hiện 2.5 giây rồi mờ dần về 15% ("lớp kem tan"). Tạm dừng thì nét mẫu bị giấu hẳn, nên không dùng pause để nhìn nét lâu hơn |
 
 (u = 1/100 cạnh hộp hình vẽ. Mặt ly là hình tròn bán kính 46u.)
 
@@ -46,18 +48,18 @@ Mỗi ván có 3 ly, độ khó tăng dần. Mỗi ván chọn ngẫu nhiên 1 h
 
 **Tổng điểm ván** = Σ P + Σ thưởng nhanh (khoảng 0 đến 340).
 
-**Quà theo mốc điểm (ai chơi cũng có quà):**
+**Quà theo mốc điểm (ai chơi cũng có quà):** (mốc tạm thời, đã nâng từ 0/140/210/260 vì bản đầu quá dễ: vẽ đều lệch 0.8 lần dung sai vẫn được 95% mỗi ly và vượt 260)
 
 | Điểm | Hạng | Quà | Điều kiện |
 |---|---|---|---|
 | 0+ | Bông Tuyết | Giảm 10% một đồ uống | Áp dụng mọi size, mọi món |
-| 140+ | Ngôi Sao | Nâng size miễn phí + kem mặn | Cho 1 đồ uống bất kỳ |
-| 210+ | Cánh Diều | Giảm 25.000đ | Cho hoá đơn từ 99.000đ |
-| 260+ | Diều Vàng | Mua 1 tặng 1 đồ uống | Áp dụng cho món trong ván: cà phê muối, matcha kem mặn, bạc xỉu cốt dừa |
+| 200+ | Ngôi Sao | Nâng size miễn phí + kem mặn | Cho 1 đồ uống bất kỳ |
+| 280+ | Cánh Diều | Giảm 25.000đ | Cho hoá đơn từ 99.000đ |
+| 320+ | Diều Vàng | Mua 1 tặng 1 đồ uống | Áp dụng cho món trong ván: cà phê muối, matcha kem mặn, bạc xỉu cốt dừa |
 
 Hạn dùng voucher đến 15.01.2027. Mã dạng `KITE-XXX-XXX`. Quà lớn: Top 3 mỗi tuần ở Hà Nội và Đà Nẵng nhận bộ quà lưu niệm Kite (cốc Đông Hồ, phin, nến thơm), xếp theo điểm.
 
-**Lượt chơi:** 3 lượt miễn phí mỗi ngày, +1 lượt cho mỗi hoá đơn (quét QR), +1 lượt khi chia sẻ (1 lần/ngày). Mỗi số điện thoại nhận tối đa 1 voucher mỗi ngày, giữ hạng cao nhất.
+**Lượt chơi:** 3 lượt miễn phí mỗi ngày, +1 lượt cho mỗi hoá đơn (quét QR), +1 lượt khi chia sẻ (1 lần/ngày), chỉ cộng khi chia sẻ xong thật (`navigator.share` hoàn tất) hoặc khi người chơi tự bấm "Tải ảnh" / "Chép kết quả" trong sheet dự phòng. Ảnh chia sẻ được dựng sẵn khi hiện kết quả để gọi `navigator.share` ngay trong lúc chạm (iOS/WKWebView mất quyền chia sẻ nếu phải chờ). Mỗi số điện thoại nhận tối đa 1 voucher mỗi ngày, giữ hạng cao nhất.
 
 Các thông số (thời gian, dung sai, mốc điểm, hệ số sốt, độ lệch đầu bút trên cảm ứng...) nằm trong đối tượng `CONFIG` ở đầu phần script của `index.html`.
 
@@ -70,6 +72,7 @@ Các thông số (thời gian, dung sai, mốc điểm, hệ số sốt, độ l
 - Link thách đấu không ký: điểm trong link chỉ để khoe, không dùng để cấp voucher.
 - Mốc điểm, quà và câu chữ là đề xuất, cần Kite duyệt.
 - Mốc điểm (`CONFIG.tiers`) chưa được hiệu chỉnh bằng người chơi thật. Mục tiêu đề ra: khoảng 60% đạt Ngôi Sao, 30% đạt Cánh Diều, dưới 10% đạt Diều Vàng. Cần chơi thử nội bộ rồi chỉnh.
+- Log playtest: mỗi ván ghi vào `localStorage` khoá `kiteLatte_log` (tối đa 300 ván): điểm, hạng, và với từng ly: hình, P, C, A, số giây, thưởng nhanh, lý do kết thúc. Mở `index.html?log=1` rồi vào "Thể lệ & quà" sẽ thấy nút "Xuất log playtest (CSV)" (tải file và chép vào clipboard). "Đặt lại dữ liệu demo" cũng xoá log này, nên xuất trước khi đặt lại.
 
 ## Việc cần làm để chạy thật
 
