@@ -1,5 +1,7 @@
 # Latte Art Noel · Kite Coffee & Souvenirs
 
+Chơi: https://vngroup23.github.io/kite-latte-art-noel/
+
 Bản demo mini-game Giáng sinh 2026 cho chuỗi Kite Coffee & Souvenirs. Mỗi ván khoảng 45 giây: người chơi dùng một ngón tay vẽ 3 hình Noel lên mặt ly cà phê muối, matcha kem mặn và bạc xỉu cốt dừa. Vẽ khéo và nhanh để nhận voucher.
 
 ## Chạy thử
