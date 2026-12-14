@@ -263,7 +263,7 @@ form input:focus,form select:focus{border-color:var(--teal);box-shadow:0 0 0 3px
       <div class="tiers" id="tiersList"></div>
       <h3>Lượt chơi</h3>
       <ul class="rules">
-        <li><b>3 lượt miễn phí</b> mỗi ngày.</li>
+        <li id="ruTurns"><b>3 lượt miễn phí</b> mỗi ngày.</li>
         <li><b>+1 lượt</b> cho mỗi hoá đơn: quét mã QR in trên hoá đơn hoặc tay cầm ly.</li>
         <li><b>+1 lượt</b> khi chia sẻ game, tối đa 1 lần mỗi ngày.</li>
         <li>Mỗi số điện thoại nhận tối đa 1 voucher mỗi ngày (giữ hạng cao nhất). Hạn dùng đến 15.01.2027.</li>
@@ -357,6 +357,8 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const lerp=(a,b,t)=>a+(b-a)*t, clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), TAU=Math.PI*2;
 const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+// Bản thử nghiệm: chơi không giới hạn lượt. Chạy thật thì đổi thành false.
+const UNLIMITED_TURNS=true;
 const CONFIG={prefix:'kiteLatte_',turnsPerDay:3,shapeSec:[12,12,14],tol:[6,5,4.5],fadeAfter:[null,null,2.5],
   inkFactor:1.8,autoDoneC:0.95,autoDoneA:0.8,bonusPerSec:2,bonusMinP:60,touchOffsetY:-36,
   tiers:[0,200,280,320],voucherExp:'15.01.2027'};
@@ -649,15 +651,15 @@ function glitter(x,y,n){for(let i=0;i<n;i++){const a=Math.random()*TAU,sp=(40+Ma
 // ============ luồng ván ============
 function turnsState(){let t=store.get('turns',null);if(!t||t.date!==todayKey())t={date:todayKey(),left:CONFIG.turnsPerDay,shared:false};return t}
 function saveTurns(t){store.set('turns',t);refreshTurns()}
-function refreshTurns(){const t=turnsState();$('#turnsTxt').textContent=t.left>0?`Còn ${t.left} lượt hôm nay`:'Đã hết lượt hôm nay';
+function refreshTurns(){const t=turnsState();if(UNLIMITED_TURNS){$('#turnsTxt').textContent='Chơi không giới hạn';$('#btnAgain').textContent='Chơi lại';$('#btnShare').textContent='Khoe ly';$('#btnShare2').textContent='Chia sẻ';return}$('#turnsTxt').textContent=t.left>0?`Còn ${t.left} lượt hôm nay`:'Đã hết lượt hôm nay';
   $('#btnAgain').textContent=t.left>0?`Chơi lại · còn ${t.left}`:'Thêm lượt';
   $('#btnShare').textContent=t.shared?'Khoe ly':'Khoe ly +1 lượt';$('#btnShare2').textContent=t.shared?'Chia sẻ (đã nhận lượt hôm nay)':'Chia sẻ (+1 lượt)'}
 
 function startGame(){
   if(G.state!=='menu'&&G.state!=='over')return;
   AU.init();
-  const t=turnsState();if(t.left<=0){openModal('mdlTurns');return}
-  t.left--;saveTurns(t);
+  if(!UNLIMITED_TURNS){const t=turnsState();if(t.left<=0){openModal('mdlTurns');return}
+  t.left--;saveTurns(t);}
   const useUrlSeed=urlSeed!=null&&!challengeUsed;
   G.seed=useUrlSeed?urlSeed:Math.floor(Math.random()*1e9);
   if(useUrlSeed)consumeChallenge();
@@ -1067,6 +1069,7 @@ async function makeShareCanvas(r){
 }
 const toBlob=cn=>new Promise(res=>{try{cn.toBlob(b=>res(b),'image/png')}catch(e){res(null)}});
 function grantShareTurn(){
+  if(UNLIMITED_TURNS)return false;
   const t=turnsState();if(t.shared)return false;
   t.shared=true;t.left++;saveTurns(t);setTimeout(()=>toast('Cảm ơn bạn đã chia sẻ: +1 lượt'),300);closeModal('mdlTurns');return true;
 }
@@ -1181,6 +1184,7 @@ function buildChallenge(){
 
 // ---------- khởi động ----------
 buildRules();buildChallenge();refreshMute();refreshTurns();resize();
+if(UNLIMITED_TURNS){$('#ruTurns').innerHTML='Bản thử nghiệm: <b>chơi không giới hạn lượt</b>. Khi chạy thật: 3 lượt mỗi ngày.';let n=$('#ruTurns').nextElementSibling;while(n&&/\+1 lượt/.test(n.textContent)){n.hidden=true;n=n.nextElementSibling}}
 (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(()=>{drawIcons();calcIdle()});
 drawIcons();
 requestAnimationFrame(frame);
