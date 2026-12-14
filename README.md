@@ -19,7 +19,7 @@ Game tối ưu cho điện thoại (dọc): kéo một ngón tay để vẽ theo
 
 Link thách đấu (cùng `s` thì ra cùng bộ 3 hình): `index.html?s=12345&c=250&n=Linh`. Seed trong link chỉ dùng cho ván đầu tiên của phiên: sau đó link được làm sạch, banner thách đấu ẩn đi và các ván sau (kể cả "Chơi lại") ra hình ngẫu nhiên, để không ai luyện đi luyện lại một bộ hình để leo bảng.
 
-Giữ ngón tay từ lúc thẻ món hiện rồi kéo sang lúc vẽ vẫn ra mực ngay (không cần nhấc tay đặt lại).
+Giữ ngón tay từ lúc thẻ món hiện rồi kéo sang lúc vẽ vẫn ra mực ngay (không cần nhấc tay đặt lại). Chỉ ngón chạm xuống trong đĩa mới cầm được bút: ngón cầm máy chạm ngoài đĩa bị bỏ qua, còn ngón mới chạm trong đĩa thì giành lấy bút từ ngón cũ.
 
 ## Cơ chế
 
@@ -69,14 +69,14 @@ Các thông số (thời gian, dung sai, mốc điểm, hệ số sốt, độ l
 
 ## Giới hạn của bản demo
 
-- Tất cả dữ liệu (lượt chơi, điểm, voucher) chỉ lưu trong `localStorage` của trình duyệt (tiền tố `kiteLatte_`), không gửi đi đâu.
+- Tất cả dữ liệu (lượt chơi, điểm, voucher) chỉ lưu trong `localStorage` của trình duyệt (tiền tố `kiteLatte_`), không gửi đi đâu. Nếu trình duyệt chặn `localStorage` thì giữ tạm trong RAM, đúng trong cùng phiên chơi.
 - Bảng xếp hạng dùng tên mẫu.
 - Mã voucher và QR chỉ để minh hoạ.
 - Nút "quét QR hoá đơn" chỉ giả lập.
 - Link thách đấu không ký: điểm trong link chỉ để khoe, không dùng để cấp voucher.
 - Mốc điểm, quà và câu chữ là đề xuất, cần Kite duyệt.
 - Mốc điểm (`CONFIG.tiers`) chưa được hiệu chỉnh bằng người chơi thật. Mục tiêu đề ra: khoảng 60% đạt Ngôi Sao, 30% đạt Cánh Diều, dưới 10% đạt Diều Vàng. Cần chơi thử nội bộ rồi chỉnh.
-- Log playtest: mỗi ván ghi vào `localStorage` khoá `kiteLatte_log` (tối đa 300 ván): điểm, hạng, và với từng ly: hình, P, C, A, số giây, thưởng nhanh, lý do kết thúc. Mở `index.html?log=1` rồi vào "Thể lệ & quà" sẽ thấy nút "Xuất log playtest (CSV)" (tải file và chép vào clipboard). "Đặt lại dữ liệu demo" cũng xoá log này, nên xuất trước khi đặt lại.
+- Log playtest: mỗi ván ghi vào `localStorage` khoá `kiteLatte_log` (tối đa 300 ván): điểm, hạng, và với từng ly: hình, P, C, A, số giây, thưởng nhanh, lý do kết thúc. Mở `index.html?log=1` rồi vào "Thể lệ & quà" sẽ thấy nút "Xuất log playtest (CSV)" (tải file và chép vào clipboard) và nút "Đặt lại dữ liệu demo" (chỉ hiện ở link này). Nút đặt lại cũng xoá log, nên xuất trước khi đặt lại.
 
 ## Việc cần làm để chạy thật
 
