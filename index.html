@@ -171,7 +171,7 @@ form input:focus,form select:focus{border-color:var(--teal);box-shadow:0 0 0 3px
 .pause-box p{margin:0 0 16px;color:var(--muted);font-size:14px}
 .pause-box .btn+.btn{margin-top:8px}
 
-.toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 164px);transform:translateX(-50%) translateY(-10px);background:var(--char);color:var(--cream);padding:10px 16px;border-radius:99px;font-size:14px;font-weight:700;z-index:20;opacity:0;transition:all .3s;pointer-events:none;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 164px);transform:translateX(-50%) translateY(-10px);background:var(--char);color:var(--cream);padding:10px 16px;border-radius:20px;font-size:14px;font-weight:700;z-index:20;opacity:0;transition:all .3s;pointer-events:none;white-space:normal;width:max-content;max-width:calc(100% - 32px);text-align:center;line-height:1.35;box-shadow:0 8px 24px rgba(0,0,0,.3)}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
 /* rotate overlay */
@@ -370,11 +370,12 @@ const CONFIG={prefix:'kiteLatte_',turnsPerDay:3,shapeSec:[12,12,14],tol:[6,5,4.5
   tiers:[0,200,280,320],voucherExp:'15.01.2027'};
 const C={crimson:'#BF3B46',crimsonD:'#91303A',amber:'#DB8A49',amberL:'#E9A35C',pink:'#EE385E',orange:'#F59C4F',teal:'#226D72',char:'#2D2A26',cream:'#F5F3EE',cream2:'#EDEAE3',cream3:'#E0DCD3',gold:'#F2C14E',matcha:'#7FA05A'};
 const FONT="'Glory',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
-// mem: bản sao trong RAM để cùng phiên vẫn đúng (kỷ lục, hướng dẫn, hồ sơ, voucher) khi localStorage bị chặn
+// mem: chỉ dùng khi trình duyệt chặn localStorage (chế độ riêng tư, WebView lạ), để cùng phiên vẫn nhớ kỷ lục, hồ sơ, voucher
 const mem={};
+const lsOK=(()=>{try{const k=CONFIG.prefix+'__t';localStorage.setItem(k,'1');localStorage.removeItem(k);return true}catch(e){return false}})();
 const store={
-  get(k,d){let s=mem[k];if(s===undefined){try{s=localStorage.getItem(CONFIG.prefix+k)}catch(e){}}try{return s==null?d:JSON.parse(s)}catch(e){return d}},
-  set(k,v){const s=mem[k]=JSON.stringify(v);try{localStorage.setItem(CONFIG.prefix+k,s)}catch(e){}},
+  get(k,d){let s=null;if(lsOK){try{s=localStorage.getItem(CONFIG.prefix+k)}catch(e){s=mem[k]}}else s=mem[k];try{return s==null?d:JSON.parse(s)}catch(e){return d}},
+  set(k,v){const s=JSON.stringify(v);if(lsOK){try{localStorage.setItem(CONFIG.prefix+k,s);return}catch(e){}}mem[k]=s},
   clear(){for(const k in mem)delete mem[k];try{Object.keys(localStorage).filter(k=>k.startsWith(CONFIG.prefix)).forEach(k=>localStorage.removeItem(k))}catch(e){}}
 };
 const todayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
