@@ -746,7 +746,8 @@ function showOver(isRec,prevBest){
   $('#nextTier').innerHTML=nx?`Thêm <b>${nx.min-r.score} điểm</b> nữa để lên hạng <b>${nx.name}</b>`:'Bạn đã đạt hạng cao nhất: <b>Diều Vàng</b>';
   $('#wish').textContent=WISHES[Math.floor(Math.random()*WISHES.length)];
   refreshTurns();showScreen('scrOver');
-  prepShare(r);
+  // Dựng ảnh chia sẻ sau khi thẻ kết quả trượt lên xong (tránh khựng hình trên máy yếu). Bấm chia sẻ sớm hơn thì share() tự dựng.
+  setTimeout(()=>{if(!r.shareP)prepShare(r)},900);
 }
 function goHome(){G.state='menu';G.phase='menu';showScreen('scrStart');$('#demoTag').classList.remove('hidden');refreshTurns()}
 function pause(){
@@ -1093,6 +1094,7 @@ function openShareSheet(r){
 async function share(){
   if(sharing)return;
   const r=lastResult;
+  if(r&&!r.shareP)prepShare(r);
   if(r&&!r.shareReady){sharing=true;try{while(!r.shareReady)await r.shareP}finally{sharing=false}} // hiếm: bấm khi ảnh chưa dựng xong
   const file=r&&r.shareFile,url=shareUrl(r),title='Latte Art Noel · Kite',textNoUrl=shareText(r,false);
   let p=null;
